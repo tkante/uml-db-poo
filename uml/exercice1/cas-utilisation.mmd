@@ -1,0 +1,31 @@
+flowchart LR
+    subgraph System["Système de prêt de vélos"]
+        UC_Creer(["Créer un compte"])
+        UC_Auth(["S'identifier"])
+        UC_Dispo(["Consulter la disponibilité des vélos"])
+        UC_Debloquer(["Débloquer un vélo"])
+        UC_Restituer(["Restituer un vélo"])
+        UC_Prelever(["Prélever un complément"])
+        UC_Etat(["Consulter l'état des vélos et bornes"])
+        UC_HorsService(["Marquer un vélo hors service"])
+    end
+
+    Usager(["ߑUsager"])
+    Technicien(["ߑĠTechnicien"])
+    Paiement(["⚙️ Service de paiement"])
+
+    %% Associations acteurs <-> cas d'utilisation
+    Usager --- UC_Creer
+    Usager --- UC_Auth
+    Usager --- UC_Dispo
+    Usager --- UC_Debloquer
+    Usager --- UC_Restituer
+
+    Technicien --- UC_Etat
+    Technicien --- UC_HorsService
+
+    UC_Prelever --- Paiement
+
+    %% Relations include et extend
+    UC_Debloquer -.->|"&laquo;include&raquo;"| UC_Auth
+    UC_Prelever -.->|"&laquo;extend&raquo;"| UC_Restituer
