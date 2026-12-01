@@ -1,31 +1,48 @@
+%% Diagramme de cas d'utilisation — Station de vélos en libre-service
+%% Mermaid n'a pas de type « use case » natif : on utilise un flowchart
+%% (acteurs = nœuds rectangulaires, cas d'utilisation = ellipses, frontière = subgraph)
+
 flowchart LR
-    subgraph System["Système de prêt de vélos"]
-        UC_Creer(["Créer un compte"])
-        UC_Auth(["S'identifier"])
-        UC_Dispo(["Consulter la disponibilité des vélos"])
-        UC_Debloquer(["Débloquer un vélo"])
-        UC_Restituer(["Restituer un vélo"])
-        UC_Prelever(["Prélever un complément"])
-        UC_Etat(["Consulter l'état des vélos et bornes"])
-        UC_HorsService(["Marquer un vélo hors service"])
+    %% ----- Acteurs principaux (à gauche) -----
+    Usager["👤 Usager"]
+    Technicien["👤 Technicien"]
+
+    %% ----- Frontière du système -----
+    subgraph SYS["Système de vélos en libre-service"]
+        direction TB
+        UC1(["Créer un compte"])
+        UC2(["S'identifier"])
+        UC3(["Consulter la disponibilité des vélos"])
+        UC4(["Débloquer un vélo"])
+        UC5(["Restituer un vélo<br/><i>point d'extension : Calcul du prix</i>"])
+        UC6(["Prélever un complément"])
+        UC7(["Consulter l'état des vélos et des bornes"])
+        UC8(["Marquer un vélo hors service"])
     end
 
-    Usager(["ߑUsager"])
-    Technicien(["ߑĠTechnicien"])
-    Paiement(["⚙️ Service de paiement"])
+    %% ----- Acteur secondaire (à droite) -----
+    Paiement["⚙️ Service de paiement<br/>&lt;&lt;acteur secondaire&gt;&gt;"]
 
-    %% Associations acteurs <-> cas d'utilisation
-    Usager --- UC_Creer
-    Usager --- UC_Auth
-    Usager --- UC_Dispo
-    Usager --- UC_Debloquer
-    Usager --- UC_Restituer
+    %% ----- Associations acteur ↔ cas d'utilisation -----
+    Usager --- UC1
+    Usager --- UC2
+    Usager --- UC3
+    Usager --- UC4
+    Usager --- UC5
 
-    Technicien --- UC_Etat
-    Technicien --- UC_HorsService
+    Technicien --- UC2
+    Technicien --- UC7
+    Technicien --- UC8
 
-    UC_Prelever --- Paiement
+    UC6 --- Paiement
 
-    %% Relations include et extend
-    UC_Debloquer -.->|"&laquo;include&raquo;"| UC_Auth
-    UC_Prelever -.->|"&laquo;extend&raquo;"| UC_Restituer
+    %% ----- Relations entre cas d'utilisation -----
+    UC4 -.->|"&lt;&lt;include&gt;&gt;"| UC2
+    UC8 -.->|"&lt;&lt;include&gt;&gt;"| UC2
+    UC6 -.->|"&lt;&lt;extend&gt;&gt;<br/>{trajet > forfait inclus}"| UC5
+
+    %% ----- Style -----
+    classDef acteur fill:#ffffff,stroke:#333,stroke-width:1px
+    classDef uc fill:#eef4ff,stroke:#3b6fd8,stroke-width:1px
+    class Usager,Technicien,Paiement acteur
+    class UC1,UC2,UC3,UC4,UC5,UC6,UC7,UC8 uc
