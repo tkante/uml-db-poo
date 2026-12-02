@@ -8,8 +8,8 @@ from enum import (
 )
 
 class EtatVelo(Enum):
-    DISPONIBLE = auto
-    EN_COURSE = auto ()
+    DISPONIBLE = auto()
+    EN_COURSE = auto()
     HORS_SERVICE = auto()
     EN_REPARATION = auto()
 

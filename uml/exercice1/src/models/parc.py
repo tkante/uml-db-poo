@@ -25,7 +25,7 @@ class Velo:
     borne: Borne | None = field(default=None, repr=False)
 
     def est_verrouille(self) -> bool:
-        self.borne is not None
+        return self.borne is not None
 
     def deverrouiller(self) -> None:
         if self.borne is None:
