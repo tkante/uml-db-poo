@@ -1,0 +1,112 @@
+%% Diagramme de classes — Système de vélos en libre-service
+%% Classes et opérations issues des diagrammes de cas d'utilisation, de séquence et d'états.
+%% Les attributs (types, noms) sont des hypothèses de modélisation : l'énoncé ne les précise pas.
+
+classDiagram
+    direction LR
+
+    %% ===================== Personnes =====================
+    class Personne {
+        <<abstract>>
+        #String identifiant
+        #String nom
+        #String prenom
+        +sIdentifier(identifiants) bool
+    }
+
+    class Usager {
+        -String email
+        -String numeroCarteAbonne
+        +creerCompte(infos)
+        +consulterDisponibilite(station) int
+        +debloquerVelo(velo) Course
+        +restituerVelo(velo, borne)
+    }
+
+    class Technicien {
+        -String matricule
+        +consulterEtat() List~Velo~
+        +marquerHorsService(velo, motif)
+    }
+
+    Personne <|-- Usager
+    Personne <|-- Technicien
+
+    %% ===================== Offre =====================
+    class Forfait {
+        -String libelle
+        -int dureeIncluseMin
+        -float tarifMinuteSupp
+        +calculerComplement(dureeMin) float
+    }
+
+    %% ===================== Parc =====================
+    class Station {
+        -String nom
+        -String adresse
+        +nbVelosDisponibles() int
+    }
+
+    class Borne {
+        -int numero
+        -bool enService
+        +estOccupee() bool
+        +verrouiller(velo) bool
+    }
+
+    class Velo {
+        -String numero
+        -EtatVelo etat
+        +deverrouiller()
+        +estVerrouille() bool
+        +changerEtat(etat)
+    }
+
+    class EtatVelo {
+        <<enumeration>>
+        DISPONIBLE
+        EN_COURSE
+        HORS_SERVICE
+        EN_REPARATION
+    }
+
+    %% ===================== Course et paiement =====================
+    class Course {
+        -DateTime dateDebut
+        -DateTime dateFin
+        -float prix
+        -EtatCourse etat
+        +duree() int
+        +cloturer(borne)
+        +calculerPrix() float
+    }
+
+    class EtatCourse {
+        <<enumeration>>
+        DEMARREE
+        TERMINEE
+        EN_ATTENTE_PAIEMENT
+        PAYEE
+        IMPAYEE
+    }
+
+    class Paiement {
+        -float montant
+        -DateTime date
+        -bool confirme
+        +prelever() bool
+    }
+
+    %% ===================== Associations =====================
+    Station "1" *-- "1..*" Borne : comprend
+    Borne "0..1" -- "0..1" Velo : verrouille
+    Usager "*" --> "1" Forfait : souscrit
+    Usager "1" -- "*" Course : effectue
+    Course "*" -- "1" Velo : concerne
+    Course "*" --> "1" Borne : depart
+    Course "*" --> "0..1" Borne : arrivee
+    Course "1" *-- "0..1" Paiement : complement
+    Technicien "0..1" -- "*" Velo : signale hors service
+
+    Velo ..> EtatVelo
+    Course ..> EtatCourse

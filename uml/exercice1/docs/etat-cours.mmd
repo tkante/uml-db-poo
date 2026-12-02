@@ -1,0 +1,35 @@
+%% Diagramme d'états-transitions — Cycle de vie d'une Course
+%% Notation des transitions : événement [garde] / action
+%% Hypothèse de modélisation (hors énoncé) : refus du prélèvement → état « Impayée ».
+
+stateDiagram-v2
+    direction LR
+
+    state "Démarrée" as Demarree
+    state "Terminée" as Terminee
+    state "En attente de paiement" as EnAttentePaiement
+    state "Payée" as Payee
+    state "Impayée" as Impayee
+    state choixForfait <<choice>>
+
+    Demarree : entry / enregistrer heure et station de départ
+    Demarree : do / décompter la durée
+    Terminee : entry / enregistrer heure et borne d'arrivée
+    Terminee : entry / calculer le prix
+    EnAttentePaiement : entry / demander le prélèvement au Service de paiement
+    Payee : entry / envoyer le récapitulatif (durée, prix)
+
+    [*] --> Demarree : débloquerVélo [usager identifié et vélo en service]
+
+    Demarree --> Demarree : restituerVélo [non verrouillé] / afficher une erreur
+    Demarree --> Terminee : restituerVélo [verrouillé sur une borne]
+
+    Terminee --> choixForfait
+    choixForfait --> Payee : [trajet ≤ forfait inclus]
+    choixForfait --> EnAttentePaiement : [trajet > forfait inclus]
+
+    EnAttentePaiement --> Payee : prélèvement confirmé
+    EnAttentePaiement --> Impayee : prélèvement refusé
+    Impayee --> Payee : régularisation
+
+    Payee --> [*]

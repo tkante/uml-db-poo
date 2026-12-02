@@ -1,0 +1,29 @@
+%% Diagramme d'états-transitions — Cycle de vie d'un Vélo
+%% Notation des transitions : événement [garde] / action
+%% Hypothèse de modélisation (hors énoncé) : états « En réparation » et retrait du parc.
+
+stateDiagram-v2
+    direction LR
+
+    state "Disponible" as Disponible
+    state "En course" as EnCourse
+    state "Hors service" as HorsService
+    state "En réparation" as EnReparation
+
+    Disponible : entry / verrouiller sur la borne
+    Disponible : entry / ajouter aux vélos disponibles
+    EnCourse : entry / déverrouiller le vélo
+    EnCourse : do / mesurer la durée du trajet
+    HorsService : entry / retirer des vélos disponibles
+    EnReparation : do / réparer
+
+    [*] --> Disponible : mise en service
+
+    Disponible --> EnCourse : débloquerVélo [usager identifié] / démarrer la course
+    EnCourse --> Disponible : restituerVélo [verrouillé sur une borne] / clôturer la course
+    EnCourse --> EnCourse : restituerVélo [non verrouillé] / afficher une erreur
+
+    Disponible --> HorsService : marquerHorsService(motif)
+    HorsService --> EnReparation : prise en charge par le technicien
+    EnReparation --> Disponible : réparation terminée / remettre en service
+    EnReparation --> [*] : vélo irréparable / retirer du parc

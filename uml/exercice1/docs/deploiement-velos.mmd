@@ -1,0 +1,77 @@
+%% Diagramme de déploiement — Système de vélos en libre-service
+%% Mermaid n'a pas de type « déploiement » natif : on utilise un flowchart.
+%% Conventions : nœud = subgraph (« device » ou « executionEnvironment ») ;
+%% artefact = rectangle « artifact » ; chemin de communication = trait annoté du protocole.
+%% HYPOTHÈSES : l'énoncé ne décrit pas l'architecture technique. Nœuds, logiciels,
+%% fichiers et protocoles ci-dessous sont des choix d'illustration.
+
+flowchart LR
+
+    %% ===================== Côté utilisateurs =====================
+    subgraph SMART["«device» Smartphone de l'usager  [0..*]"]
+        direction TB
+        subgraph OSM["«executionEnvironment» Android / iOS"]
+            APPM["«artifact»<br/>app-velos.apk / .ipa"]
+        end
+    end
+
+    subgraph BORNE["«device» Borne  [1..*]"]
+        direction TB
+        subgraph OSB["«executionEnvironment» Système embarqué"]
+            APPB["«artifact»<br/>logiciel-borne.bin"]
+        end
+        LECT["«device» Lecteur de carte d'abonné"]
+        VERROU["«device» Verrou électrique"]
+    end
+
+    subgraph POSTE["«device» Poste du technicien  [0..*]"]
+        direction TB
+        subgraph NAV["«executionEnvironment» Navigateur web"]
+            APPT["«artifact»<br/>appli-maintenance (web)"]
+        end
+    end
+
+    %% ===================== Côté serveurs =====================
+    subgraph SRV["«device» Serveur d'application  [1]"]
+        direction TB
+        subgraph PY["«executionEnvironment» Python 3.12"]
+            PKG["«artifact»<br/>models (package src/models)"]
+            API["«artifact»<br/>api.py (point d'entrée)"]
+            CONF["«artifact»<br/>pyproject.toml"]
+        end
+    end
+
+    subgraph BDD["«device» Serveur de base de données  [1]"]
+        direction TB
+        subgraph SGBD["«executionEnvironment» SGBD relationnel"]
+            SCHEMA["«artifact»<br/>schema.sql"]
+        end
+    end
+
+    %% ===================== Système externe =====================
+    subgraph PAIE["«device» Service de paiement  (externe)"]
+        direction TB
+        APIBANK["«artifact»<br/>API de paiement"]
+    end
+
+    %% ===================== Manifestation =====================
+    CLASSES["Classes : Personne, Usager, Technicien,<br/>Forfait, Station, Borne, Velo, Course, Paiement"]
+    PKG -.->|"«manifest»"| CLASSES
+
+    %% ===================== Chemins de communication =====================
+    SMART ---|"«HTTPS»  0..* → 1"| SRV
+    BORNE ---|"«HTTPS»  1..* → 1"| SRV
+    POSTE ---|"«HTTPS»  0..* → 1"| SRV
+    SRV ---|"«TCP/IP»  1 → 1"| BDD
+    SRV ---|"«HTTPS»  1 → 1"| PAIE
+    LECT ---|"«USB»"| OSB
+    VERROU ---|"«GPIO»"| OSB
+
+    %% ===================== Styles =====================
+    classDef artefact fill:#eef4ff,stroke:#3b6fd8,color:#000
+    classDef materiel fill:#f4f4f4,stroke:#555,color:#000
+    classDef note fill:#fffbe6,stroke:#c99a2e,color:#000,stroke-dasharray: 4 3
+    class APPM,APPB,APPT,PKG,API,CONF,SCHEMA,APIBANK artefact
+    class LECT,VERROU materiel
+    class CLASSES note
+    style PAIE stroke-dasharray: 6 4

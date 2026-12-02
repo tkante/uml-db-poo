@@ -1,0 +1,91 @@
+%% Modèle physique des données (MPD) — Système de vélos en libre-service
+%% SGBD cible : PostgreSQL. Script complet : schema.sql
+%% PK = clé primaire, FK = clé étrangère, UK = contrainte d'unicité
+
+erDiagram
+    FORFAIT {
+        integer id_forfait PK
+        varchar libelle UK "NOT NULL"
+        integer duree_incluse_min "NOT NULL, >= 0"
+        numeric tarif_minute_supp "NUMERIC(6,2), >= 0"
+    }
+
+    PERSONNE {
+        integer id_personne PK
+        varchar identifiant UK "NOT NULL"
+        varchar nom "NOT NULL"
+        varchar prenom "NOT NULL"
+    }
+
+    USAGER {
+        integer id_personne PK, FK "-> PERSONNE"
+        varchar email UK "NOT NULL"
+        varchar numero_carte_abonne UK "NULL possible"
+        integer id_forfait FK "NOT NULL"
+    }
+
+    TECHNICIEN {
+        integer id_personne PK, FK "-> PERSONNE"
+        varchar matricule UK "NOT NULL"
+    }
+
+    STATION {
+        integer id_station PK
+        varchar nom UK "NOT NULL"
+        varchar adresse "NOT NULL"
+    }
+
+    BORNE {
+        integer id_borne PK
+        integer id_station FK "NOT NULL, ON DELETE CASCADE"
+        integer numero "UNIQUE avec id_station"
+        boolean en_service "DEFAULT TRUE"
+    }
+
+    VELO {
+        integer id_velo PK
+        varchar numero UK "NOT NULL"
+        varchar etat "CHECK : 4 états"
+        integer id_borne FK, UK "NULL si en course"
+    }
+
+    COURSE {
+        integer id_course PK
+        integer id_usager FK "NOT NULL"
+        integer id_velo FK "NOT NULL"
+        integer id_borne_depart FK "NOT NULL"
+        integer id_borne_arrivee FK "NULL tant que DEMARREE"
+        timestamp date_debut "NOT NULL"
+        timestamp date_fin "NULL tant que DEMARREE"
+        numeric prix "NUMERIC(8,2), >= 0"
+        varchar etat "CHECK : 5 états"
+    }
+
+    PAIEMENT {
+        integer id_paiement PK
+        integer id_course FK, UK "NOT NULL, ON DELETE CASCADE"
+        numeric montant "NUMERIC(8,2), > 0"
+        timestamp date_paiement
+        boolean confirme "DEFAULT FALSE"
+    }
+
+    SIGNALEMENT {
+        integer id_signalement PK
+        integer id_technicien FK "NOT NULL"
+        integer id_velo FK "NOT NULL"
+        varchar motif "NOT NULL"
+        timestamp date_signalement "NOT NULL"
+    }
+
+    PERSONNE   ||--o| USAGER      : "est un"
+    PERSONNE   ||--o| TECHNICIEN  : "est un"
+    FORFAIT    ||--o{ USAGER      : "souscrit"
+    STATION    ||--|{ BORNE       : "comprend"
+    BORNE      |o--o| VELO        : "verrouille"
+    USAGER     ||--o{ COURSE      : "effectue"
+    VELO       ||--o{ COURSE      : "concerne"
+    BORNE      ||--o{ COURSE      : "depart"
+    BORNE      |o--o{ COURSE      : "arrivee"
+    COURSE     ||--o| PAIEMENT    : "complement"
+    TECHNICIEN ||--o{ SIGNALEMENT : "signale"
+    VELO       ||--o{ SIGNALEMENT : "fait l'objet de"

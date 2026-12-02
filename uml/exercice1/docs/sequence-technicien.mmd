@@ -1,0 +1,19 @@
+%% Diagramme de séquence système — Scénario Technicien : contrôler et marquer un vélo hors service
+
+sequenceDiagram
+    autonumber
+    actor T as Technicien
+    participant S as Système de vélos<br/>en libre-service
+
+    T->>+S: sIdentifier(identifiants)
+    S-->>-T: identification réussie
+
+    T->>+S: consulterÉtat(vélos, bornes)
+    S-->>-T: liste des vélos et bornes avec leur état
+
+    opt réparation nécessaire
+        T->>+S: marquerHorsService(idVélo, motif)
+        S->>S: mettre à jour l'état du vélo
+        S->>S: retirer le vélo des vélos disponibles
+        S-->>-T: vélo marqué « hors service »
+    end

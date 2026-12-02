@@ -1,0 +1,49 @@
+%% Diagramme de séquence système — Scénario Usager : emprunter puis restituer un vélo
+%% Le système est vu comme une boîte noire (diagramme de séquence « système »)
+
+sequenceDiagram
+    autonumber
+    actor U as Usager
+    participant S as Système de vélos<br/>en libre-service
+    actor P as Service de paiement
+
+    %% ---------- Identification (ou création de compte) ----------
+    alt Usager sans compte
+        U->>+S: créerCompte(infos)
+        S-->>-U: compte créé
+    end
+    U->>+S: sIdentifier(smartphone ou carte d'abonné)
+    S->>S: vérifier identifiants
+    alt identifiants valides
+        S-->>U: identification réussie
+    else identifiants invalides
+        S-->>U: erreur d'identification
+    end
+    deactivate S
+
+    %% ---------- Consultation de la disponibilité ----------
+    U->>+S: consulterDisponibilité(station)
+    S-->>-U: nombre de vélos disponibles
+
+    %% ---------- Déblocage ----------
+    U->>+S: débloquerVélo(idVélo)
+    S->>S: vérifier état du vélo (en service)
+    S->>S: déverrouiller vélo et démarrer la course
+    S-->>-U: vélo débloqué
+
+    Note over U,S: Trajet de l'usager
+
+    %% ---------- Restitution ----------
+    U->>+S: restituerVélo(idVélo, idBorne)
+    S->>S: vérifier verrouillage sur la borne
+    alt vélo non verrouillé
+        S-->>U: erreur : vélo mal verrouillé
+    else vélo verrouillé
+        S->>S: clôturer la course et calculer le prix
+        opt trajet > forfait inclus  (<<extend>> Prélever un complément)
+            S->>+P: prélever(compteUsager, montantComplément)
+            P-->>-S: confirmation du prélèvement
+        end
+        S-->>U: récapitulatif de la course (durée, prix)
+    end
+    deactivate S
