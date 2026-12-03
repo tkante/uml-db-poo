@@ -10,6 +10,9 @@ from models.etats import EtatCourse
 from models.parc import Borne, Velo
 from models.personnes import Usager
 
+from models.erreurs import RegleMetierViolee
+
+
 # L'acteur externe « Service de paiement » : toute fonction qui reçoit
 # un montant et renvoie True (prélèvement accepté) ou False (refusé).
 ServicePaiement = Callable[[float], bool]
@@ -53,7 +56,7 @@ class Course:
 
     def _changer_etat(self, nouvel_etat: EtatCourse) -> None:
         if nouvel_etat not in TRANSITIONS_COURSE[self.etat]:
-            raise ValueError(
+            raise RegleMetierViolee(
                 f"Transition interdite : {self.etat.name} -> {nouvel_etat.name}"
             )
         self.etat = nouvel_etat
@@ -67,7 +70,9 @@ class Course:
 
     def cloturer(self, borne: Borne, date_fin: datetime | None = None) -> None:
         if borne.velo is not self.velo:
-            raise ValueError("Le vélo n'est pas verrouillé sur cette borne.")
+            raise RegleMetierViolee(
+                "Le vélo n'est pas verrouillé sur cette borne."
+            )
         self.borne_arrivee = borne
         self.date_fin = date_fin or datetime.now()
         self._changer_etat(EtatCourse.TERMINEE)
@@ -80,7 +85,9 @@ class Course:
 
     def payer(self, service: ServicePaiement) -> bool:
         if self.paiement is None:
-            raise ValueError("Aucun paiement à effectuer pour cette course.")
+            raise RegleMetierViolee(
+                "Aucun paiement à effectuer pour cette course."
+            )
         if self.paiement.prelever(service):
             self._changer_etat(EtatCourse.PAYEE)
             return True

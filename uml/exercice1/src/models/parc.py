@@ -10,6 +10,8 @@ from dataclasses import(
 
 from models.etats import EtatVelo
 
+from models.erreurs import RegleMetierViolee
+
 # Transitions autorisées : traduction du diagramme d'états du vélo
 TRANSITIONS_VELO: dict[EtatVelo, set[EtatVelo]] = {
     EtatVelo.DISPONIBLE: {EtatVelo.EN_COURSE, EtatVelo.HORS_SERVICE},
@@ -29,7 +31,7 @@ class Velo:
 
     def deverrouiller(self) -> None:
         if self.borne is None:
-            raise ValueError(
+            raise RegleMetierViolee(
                 f"Le vélo {self.numero} n'est verrouillé sur aucune borne."
             )
         self.borne.velo = None
@@ -37,7 +39,7 @@ class Velo:
 
     def changer_etat(self, nouvel_etat: EtatVelo):
         if nouvel_etat not in TRANSITIONS_VELO[self.etat]:
-            raise ValueError(
+            raise RegleMetierViolee(
                 f"Transition interdite : {self.etat.name} -> {nouvel_etat.name}"
             )
         self.etat = nouvel_etat
@@ -67,7 +69,7 @@ class Station:
 
     def __post_init__(self, nb_bornes: int) -> None:
         if nb_bornes < 1:
-            raise ValueError(
+            raise RegleMetierViolee(
                 "Une station comprend au moins une borne (1..*)."
             )
         self.bornes = [Borne(numero=i) for i in range(1, nb_bornes + 1)]

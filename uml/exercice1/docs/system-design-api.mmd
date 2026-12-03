@@ -1,0 +1,122 @@
+%% System design — API REST du système de vélos en libre-service
+%% Lecture : les flèches pleines = appels à l'exécution ; les flèches pointillées = « implémente un contrat ».
+%% Composants marqués (à venir) : prévus aux étapes 2 à 8 de l'ajout de l'API.
+
+flowchart TB
+
+    %% ===================== Clients =====================
+    subgraph CLIENTS["Clients"]
+        direction LR
+        APPM["📱 Application mobile<br/>(Usager)"]
+        BORNE["🚲 Borne<br/>(Usager)"]
+        POSTE["🔧 Poste de maintenance<br/>(Technicien)"]
+        SWAGGER["📖 /docs — Swagger UI<br/>(développeurs)"]
+    end
+
+    %% ===================== Serveur =====================
+    UVICORN["uvicorn<br/>serveur ASGI"]
+
+    %% ===================== Couche API =====================
+    subgraph API["src/api — couche d'entrée REST (FastAPI + Pydantic)"]
+        direction TB
+        FABRIQUE["application.py<br/>creer_application()<br/>racine de composition"]
+        SANTE["GET /sante"]
+        subgraph ROUTEURS["routeurs/ — une classe par acteur (à venir)"]
+            direction LR
+            R_ADMIN["RouteurAdministration<br/>/forfaits · /stations · /techniciens"]
+            R_LOC["RouteurLocation<br/>/usagers · courses · restitutions"]
+            R_MAINT["RouteurMaintenance<br/>/maintenance"]
+        end
+        SCHEMAS["schemas.py (à venir)<br/>modèles Pydantic<br/>validation entrées / sorties"]
+        ERREURS["erreurs.py (à venir)<br/>ErreurService → 404 / 409<br/>ValueError → 409 · PermissionError → 403"]
+        CONTENEUR["conteneur.py (à venir)<br/>injection des services<br/>(Depends)"]
+    end
+
+    %% ===================== Couche application =====================
+    subgraph SERVICES["src/services — cas d'utilisation"]
+        direction TB
+        S_ADMIN["ServiceAdministration"]
+        S_LOC["ServiceLocation"]
+        S_MAINT["ServiceMaintenance"]
+        C_UOW["«contrat» UniteDeTravail"]
+    end
+
+    %% ===================== Domaine =====================
+    subgraph DOMAINE["src/models — domaine (règles métier, aucune dépendance technique)"]
+        direction LR
+        ENTITES["Usager · Technicien · Forfait<br/>Station · Borne · Velo<br/>Course · Paiement · états"]
+        C_DEPOTS["«contrats» Depot*<br/>DepotVelos · DepotCourses…"]
+    end
+
+    %% ===================== Infrastructure =====================
+    subgraph PERSISTENCE["src/persistence — infrastructure"]
+        direction TB
+        CONFIG["configuration.py<br/>FabriqueUrl Sqlite / Postgresql"]
+        DATABASE["database.py<br/>Database (moteur, sessions)"]
+        UOW_SQL["UniteDeTravailSqlAlchemy"]
+        UOW_MEM["UniteDeTravailMemoire<br/>(tests)"]
+        DEPOTS_SQL["depots_sqlalchemy.py"]
+        MAPPEUR["mappers.py<br/>Mappeur + CarteIdentite"]
+        ORM["orm.py<br/>tables SQLAlchemy"]
+    end
+
+    %% ===================== Ressources externes =====================
+    INI[/"src/volumes/config/config.ini<br/>moteur = sqlite | postgresql"/]
+    ENV[/"Variable d'environnement<br/>NER_DB_MOT_DE_PASSE"/]
+    SQLITE[("SQLite<br/>src/volumes/db/*.db")]
+    PG[("PostgreSQL")]
+    PAIEMENT["💳 Service de paiement<br/>(acteur externe)"]
+
+    %% ===================== Flux d'une requête =====================
+    APPM & BORNE & POSTE & SWAGGER -->|"HTTP / JSON"| UVICORN
+    UVICORN --> FABRIQUE
+    FABRIQUE --> SANTE
+    FABRIQUE --> ROUTEURS
+    FABRIQUE --> ERREURS
+    ROUTEURS -->|"valide avec"| SCHEMAS
+    ROUTEURS -->|"reçoit ses services de"| CONTENEUR
+    R_ADMIN --> S_ADMIN
+    R_LOC --> S_LOC
+    R_MAINT --> S_MAINT
+
+    S_ADMIN & S_LOC & S_MAINT -->|"ouvre une transaction"| C_UOW
+    S_ADMIN & S_LOC & S_MAINT -->|"appelle les règles"| ENTITES
+    C_UOW -->|"regroupe"| C_DEPOTS
+    S_LOC -->|"prélèvement"| PAIEMENT
+
+    %% ===================== Assemblage (au démarrage) =====================
+    CONTENEUR -->|"lit"| CONFIG
+    CONFIG -->|"lit"| INI
+    CONFIG -->|"lit le mot de passe"| ENV
+    CONTENEUR -->|"crée"| DATABASE
+    CONTENEUR -->|"fabrique"| UOW_SQL
+
+    %% ===================== Implémentation des contrats =====================
+    UOW_SQL -.->|"implémente"| C_UOW
+    UOW_MEM -.->|"implémente"| C_UOW
+    DEPOTS_SQL -.->|"implémente"| C_DEPOTS
+
+    UOW_SQL --> DEPOTS_SQL
+    DEPOTS_SQL --> MAPPEUR
+    MAPPEUR -->|"traduit"| ENTITES
+    MAPPEUR --> ORM
+    UOW_SQL -->|"session"| DATABASE
+    DATABASE -->|"moteur = sqlite"| SQLITE
+    DATABASE -->|"moteur = postgresql"| PG
+
+    %% ===================== Styles =====================
+    classDef api fill:#e8f1ff,stroke:#3b6fd8,color:#000
+    classDef service fill:#eafaf0,stroke:#2e9e5b,color:#000
+    classDef domaine fill:#fff6e0,stroke:#c99a2e,color:#000
+    classDef infra fill:#f3eefc,stroke:#7b52c7,color:#000
+    classDef contrat fill:#ffffff,stroke:#555,stroke-dasharray:5 3,color:#000
+    classDef externe fill:#f4f4f4,stroke:#777,color:#000
+    classDef avenir stroke-dasharray:6 4
+
+    class FABRIQUE,SANTE,R_ADMIN,R_LOC,R_MAINT,SCHEMAS,ERREURS,CONTENEUR api
+    class S_ADMIN,S_LOC,S_MAINT service
+    class ENTITES domaine
+    class C_UOW,C_DEPOTS contrat
+    class CONFIG,DATABASE,UOW_SQL,UOW_MEM,DEPOTS_SQL,MAPPEUR,ORM infra
+    class INI,ENV,SQLITE,PG,PAIEMENT,UVICORN,APPM,BORNE,POSTE,SWAGGER externe
+    class R_ADMIN,R_LOC,R_MAINT,SCHEMAS,ERREURS,CONTENEUR avenir

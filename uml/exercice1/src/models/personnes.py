@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 from models.etats import EtatCourse, EtatVelo
 from models.forfait import Forfait
 
+from models.erreurs import RegleMetierViolee
+
 if TYPE_CHECKING:
     from models.course import Course, ServicePaiement
     from models.parc import Borne, Station, Velo
@@ -60,9 +62,11 @@ class Usager(Personne):
 
         self._verifier_identification()
         if self.course_en_cours() is not None:
-            raise ValueError("Une course est déjà en cours.")
+            raise RegleMetierViolee(
+                "Une course est déjà en cours."
+            )
         if velo.borne is None or velo.etat is not EtatVelo.DISPONIBLE:
-            raise ValueError(f"Le vélo {velo.numero} n'est pas disponible.")
+            raise RegleMetierViolee(f"Le vélo {velo.numero} n'est pas disponible.")
         borne_depart = velo.borne
         velo.deverrouiller()
         velo.changer_etat(EtatVelo.EN_COURSE)
@@ -72,7 +76,7 @@ class Usager(Personne):
                        date_fin: datetime | None = None) -> Course | None:
         course = self.course_en_cours()
         if course is None:
-            raise ValueError("Aucune course en cours.")
+            raise RegleMetierViolee("Aucune course en cours.")
         if not borne.verrouiller(course.velo):
             return None                                   # vélo mal verrouillé
         course.cloturer(borne, date_fin)

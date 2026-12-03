@@ -9,7 +9,8 @@ from persistence.database import Database
 from persistence.orm import Base
 from persistence.unite_de_travail_memoire import UniteDeTravailMemoire
 from persistence.unite_de_travail_sqlalchemy import UniteDeTravailSqlAlchemy
-from services.location import ErreurService, ServiceLocation
+from services.erreurs import ErreurService
+from services.location import ServiceLocation
 
 
 def fabrique_memoire(_tmp_path):

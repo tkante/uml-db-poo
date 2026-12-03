@@ -9,10 +9,7 @@ from models.etats import EtatCourse
 from models.parc import Borne, Station
 from models.personnes import Usager
 from services.unite_de_travail import FabriqueUniteDeTravail, UniteDeTravail
-from services.erreurs import ErreurService
-
-class ErreurService(Exception):
-    """Une demande ne peut pas aboutir (objet inconnu, doublon…)."""
+from services.erreurs import ConflitRessource, RessourceIntrouvable
 
 
 @dataclass(frozen=True)
@@ -34,7 +31,7 @@ class ServiceLocation:
     def _usager(uow: UniteDeTravail, identifiant: str) -> Usager:
         usager = uow.usagers.obtenir(identifiant)
         if usager is None:
-            raise ErreurService(f"Usager inconnu : {identifiant}")
+            raise RessourceIntrouvable(f"Usager inconnu : {identifiant}")
         usager.s_identifier(identifiant)
         return usager
 
@@ -42,7 +39,7 @@ class ServiceLocation:
     def _station(uow: UniteDeTravail, nom: str) -> Station:
         station = uow.stations.obtenir(nom)
         if station is None:
-            raise ErreurService(f"Station inconnue : {nom}")
+            raise RessourceIntrouvable(f"Station inconnue : {nom}")
         return station
 
     @staticmethod
@@ -50,17 +47,17 @@ class ServiceLocation:
         for borne in station.bornes:
             if borne.numero == numero:
                 return borne
-        raise ErreurService(f"Borne {numero} inconnue à la station {station.nom}")
+        raise RessourceIntrouvable(f"Borne {numero} inconnue à la station {station.nom}")
 
     # ------------------------- cas d'utilisation -------------------------
     def creer_compte(self, identifiant: str, nom: str, prenom: str, email: str,
                      libelle_forfait: str, numero_carte_abonne: str | None = None) -> None:
         with self._unite_de_travail() as uow:
             if uow.usagers.obtenir(identifiant) is not None:
-                raise ErreurService(f"L'identifiant {identifiant} est déjà utilisé.")
+                raise ConflitRessource(f"L'identifiant {identifiant} est déjà utilisé.")
             forfait = uow.forfaits.obtenir(libelle_forfait)
             if forfait is None:
-                raise ErreurService(f"Forfait inconnu : {libelle_forfait}")
+                raise RessourceIntrouvable(f"Forfait inconnu : {libelle_forfait}")
             uow.usagers.enregistrer(Usager.creer_compte(
                 identifiant, nom, prenom, email, forfait, numero_carte_abonne))
             uow.valider()
@@ -75,7 +72,7 @@ class ServiceLocation:
             usager = self._usager(uow, identifiant)
             velo = uow.velos.obtenir(numero_velo)
             if velo is None:
-                raise ErreurService(f"Vélo inconnu : {numero_velo}")
+                raise RessourceIntrouvable(f"Vélo inconnu : {numero_velo}")
             course = usager.debloquer_velo(velo)          # règles métier du domaine
             uow.velos.enregistrer(velo)
             uow.courses.enregistrer(course)

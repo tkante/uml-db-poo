@@ -5,9 +5,8 @@ from dataclasses import dataclass
 
 from models.etats import EtatVelo
 from models.personnes import Technicien
-from services.erreurs import ErreurService
+from services.erreurs import RessourceIntrouvable
 from services.unite_de_travail import FabriqueUniteDeTravail, UniteDeTravail
-
 
 @dataclass(frozen=True)
 class EtatVeloVue:
@@ -25,7 +24,7 @@ class ServiceMaintenance:
     def _technicien(uow: UniteDeTravail, identifiant: str) -> Technicien:
         technicien = uow.techniciens.obtenir(identifiant)
         if technicien is None:
-            raise ErreurService(f"Technicien inconnu : {identifiant}")
+            raise RessourceIntrouvable(f"Technicien inconnu : {identifiant}")
         technicien.s_identifier(identifiant)
         return technicien
 
@@ -46,7 +45,7 @@ class ServiceMaintenance:
             technicien = self._technicien(uow, identifiant)
             velo = uow.velos.obtenir(numero_velo)
             if velo is None:
-                raise ErreurService(f"Vélo inconnu : {numero_velo}")
+                raise RessourceIntrouvable(f"Vélo inconnu : {numero_velo}")
             technicien.marquer_hors_service(velo, motif)          # règle métier du domaine
             uow.velos.enregistrer(velo)
             uow.techniciens.enregistrer(technicien)
